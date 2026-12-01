@@ -124,7 +124,8 @@ ensure_fuzzer_runtime() {
 
 patch_v8() {
   grep -q 'js_mutator_for_fuzzing' "$V8/BUILD.gn" || cat "$HERE/v8_fuzz_targets.gn" >> "$V8/BUILD.gn"
-  # compile.cc uses CallPrinter, which a component build does not export.
+  # Export CallPrinter (writes TypeError messages such as "x is not a function")
+  # so a compile.cc that uses it links in a component build. Harmless otherwise.
   sed -i 's/^class CallPrinter final/class V8_EXPORT_PRIVATE CallPrinter final/' "$V8/src/ast/prettyprinter.h"
   ln -sfn "$JSM" "$V8/test/fuzzer/js_mutator_external"
   [ -d "$JSM/build/_deps/tree_sitter_runtime-src" ] \

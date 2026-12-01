@@ -100,6 +100,13 @@ These are the steps `tools/track_v8.sh update` performs.
    ln -sfn "$JSM" test/fuzzer/js_mutator_external
    ```
 
+   - `cat` adds the fuzz targets to V8's build file.
+   - `ln` makes the js-mutator sources visible inside the V8 tree, where those targets look for them.
+   - `sed` lets the compile fuzzer use V8's `CallPrinter` class:
+     - `CallPrinter` writes the readable part of JavaScript `TypeError` messages. For `obj.foo()` where `foo` is `undefined`, it produces `obj.foo is not a function`. To do that, V8 parses the function a second time, on a path separate from normal compilation, so the compile fuzzer runs that path on its inputs too. It has nothing to do with how crashes are reported.
+     - A component build (`is_component_build=true`) splits V8 into shared libraries, which only export classes marked `V8_EXPORT_PRIVATE`. `CallPrinter` is not marked, so without the `sed` the compile fuzzer fails to link with undefined `v8::internal::CallPrinter` symbols.
+     - The `sed` is not needed if `harness/compile.cc` does not include `src/ast/prettyprinter.h`, or with `is_component_build=false`. It does no harm in either case.
+
    `$JSM` must be a checkout where the `cmake` command from [Before you start](#before-you-start) has run. A new clone or `git worktree` has no `build/_deps` yet. Check it:
 
    ```sh
