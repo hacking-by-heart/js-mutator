@@ -27,6 +27,7 @@
 
 #include "include/v8-context.h"
 #include "include/v8-exception.h"
+#include "include/v8-initialization.h"
 #include "include/v8-isolate.h"
 #include "include/v8-local-handle.h"
 #include "include/v8-primitive.h"
@@ -112,7 +113,9 @@ void CompileLazyFunctions(i::Isolate* isolate, i::Handle<i::Script> script) {
 }  // namespace
 
 V8_SYMBOL_USED extern "C" int LLVMFuzzerInitialize(int* argc, char*** argv) {
-  i::v8_flags.compilation_cache = false;
+  // Every re-run of an input must parse it again. SetFlagsFromString works on
+  // all V8 versions; assigning to v8_flags stopped compiling in V8 15.9.
+  v8::V8::SetFlagsFromString("--no-compilation-cache");
   v8_fuzzer::FuzzerSupport::InitializeFuzzerSupport(argc, argv);
   return 0;
 }
