@@ -59,11 +59,20 @@ These are the steps `tools/track_v8.sh update` performs.
 
    `-f` drops the previous build's edits to `BUILD.gn` and `src/ast/prettyprinter.h`; step 5 adds them again.
 
-3. Optionally apply fixes the branch does not have yet, for example a fix for a crash the fuzzers keep finding:
+3. Optional: add fixes that are on `main` but not on the branch yet.
+
+   Skip this step unless the fuzzers keep hitting a crash that V8 has already fixed on `main`. Each time a fuzzer hits such a crash, it stops and restarts, which wastes fuzzing time on a bug that is already known. Copying the fix into the checkout stops this.
+
+   For example, `552df1f2286` ("[scopes] Don't mark recalc on deserialized scopes") fixes a crash in private-name scope handling. It is on `main`, but not on 15.8 or 15.9.
 
    ```sh
    git merge-base --is-ancestor 552df1f2286 HEAD || git cherry-pick -x 552df1f2286
    ```
+
+   - `git merge-base --is-ancestor` checks whether the branch already has the commit. If it does, nothing else runs.
+   - `git cherry-pick -x` copies the commit onto the checkout. `-x` records the original commit hash in the message.
+
+   To find the fix for a crash, search `main` for the function in the crash's stack trace: `git log origin/main --oneline -S FunctionName -- src/`.
 
 4. Sync the dependencies for this revision. V8 ships gclient in `third_party/depot_tools`:
 
