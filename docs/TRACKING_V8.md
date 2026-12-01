@@ -27,15 +27,23 @@ Chrome milestone `M` ships V8 branch `M/10 . M%10`: Chrome 158 ships V8 15.8 (`b
 
 ## Before you start
 
-- A V8 checkout made with gclient: a directory with `.gclient` and `v8/` (for example from `fetch v8`). Below it is called `V8_ROOT`.
+- A V8 checkout made with gclient: a directory with `.gclient` and `v8/` (for example from `fetch v8`).
+- A js-mutator checkout.
+- Two shell variables with the paths of these checkouts, wherever you keep them. The commands below use them:
+
+  ```sh
+  export V8_ROOT=/path/to/v8-checkout   # the directory with .gclient and v8/
+  export JSM=/path/to/js-mutator
+  ```
+
 - js-mutator configured once, which downloads the Tree-sitter sources that the GN targets compile:
 
   ```sh
-  cmake -S ~/js-mutator -B ~/js-mutator/build
+  cmake -S "$JSM" -B "$JSM/build"
   ```
 
 - The fuzzers stopped. The update rebuilds the binaries they run.
-- No uncommitted work in `V8_ROOT/v8` besides the fuzz edits to `BUILD.gn` and `src/ast/prettyprinter.h`. Step 2 discards uncommitted changes to tracked files.
+- No uncommitted work in `$V8_ROOT/v8` besides the fuzz edits to `BUILD.gn` and `src/ast/prettyprinter.h`. Step 2 discards uncommitted changes to tracked files.
 
 ## Update by hand
 
@@ -52,7 +60,7 @@ These are the steps `tools/track_v8.sh update` performs.
 2. Fetch the branch and check out its tip:
 
    ```sh
-   cd V8_ROOT/v8
+   cd "$V8_ROOT/v8"
    git fetch origin +refs/branch-heads/15.9:refs/remotes/branch-heads/15.9
    git checkout -f --detach branch-heads/15.9
    ```
@@ -77,7 +85,7 @@ These are the steps `tools/track_v8.sh update` performs.
 4. Sync the dependencies for this revision. V8 ships gclient in `third_party/depot_tools`:
 
    ```sh
-   cd V8_ROOT
+   cd "$V8_ROOT"
    v8/third_party/depot_tools/gclient sync -D --force --revision v8@$(git -C v8 rev-parse HEAD)
    ```
 
@@ -86,19 +94,19 @@ These are the steps `tools/track_v8.sh update` performs.
 5. Add the fuzz targets and the js-mutator link:
 
    ```sh
-   cd V8_ROOT/v8
-   cat ~/js-mutator/tools/v8_fuzz_targets.gn >> BUILD.gn
+   cd "$V8_ROOT/v8"
+   cat "$JSM/tools/v8_fuzz_targets.gn" >> BUILD.gn
    sed -i 's/^class CallPrinter final/class V8_EXPORT_PRIVATE CallPrinter final/' src/ast/prettyprinter.h
-   ln -sfn ~/js-mutator test/fuzzer/js_mutator_external
+   ln -sfn "$JSM" test/fuzzer/js_mutator_external
    ```
 
-   The link must point to a js-mutator checkout where the `cmake` command from [Before you start](#before-you-start) has run. A new clone or `git worktree` has no `build/_deps` yet. Check it:
+   `$JSM` must be a checkout where the `cmake` command from [Before you start](#before-you-start) has run. A new clone or `git worktree` has no `build/_deps` yet. Check it:
 
    ```sh
-   ls test/fuzzer/js_mutator_external/build/_deps/tree_sitter_javascript-src/src/parser.c
+   ls "$JSM/build/_deps/tree_sitter_javascript-src/src/parser.c"
    ```
 
-   If the file is missing, run that `cmake` command in the checkout the link points to. Otherwise step 7 fails with `parser.c ... missing and no known rule to make it`.
+   If the file is missing, run that `cmake` command. Otherwise step 7 fails with `parser.c ... missing and no known rule to make it`.
 
 6. Make sure V8's Clang has the libFuzzer runtime. A new branch often brings a new Clang, which ships without it. See [If linking fails with libclang_rt.fuzzer.a](V8_INTEGRATION.md#if-linking-fails-with-libclang_rtfuzzera-no-such-file-or-directory).
 
@@ -126,7 +134,7 @@ track_v8.sh update [stable|beta]   steps 2-8; refuses while fuzzers from this ch
 ```
 
 ```sh
-V8_ROOT=~/v8 CHERRY_PICKS=552df1f2286 tools/track_v8.sh update beta
+CHERRY_PICKS=552df1f2286 "$JSM/tools/track_v8.sh" update beta
 ```
 
 Settings come from the environment:
@@ -134,17 +142,17 @@ Settings come from the environment:
 | Variable | Meaning | Default |
 |---|---|---|
 | `V8_ROOT` | gclient root of the checkout to update | required |
-| `JSM` | js-mutator checkout to link into V8 | this repository |
+| `JSM` | js-mutator checkout to link into V8 | the checkout that contains the script |
 | `CHERRY_PICKS` | V8 commits to apply when the branch lacks them | none |
 | `JOBS` | Parallel build jobs | `8` |
 | `GN_ARGS` | GN arguments | the set in step 7 |
 
-The log is `V8_ROOT/v8/out/track_v8.log`. A failed step stops the update with the reason; the checkout may then be between versions, so fix the cause and run `update` again before restarting the fuzzers. A full build takes about an hour on a 24-thread machine; later updates on the same branch rebuild only what changed.
+The log is `$V8_ROOT/v8/out/track_v8.log`. A failed step stops the update with the reason; the checkout may then be between versions, so fix the cause and run `update` again before restarting the fuzzers. A full build takes about an hour on a 24-thread machine; later updates on the same branch rebuild only what changed.
 
-To update only when the branch has moved, for example from a daily cron job, stop the fuzzers around it:
+To update only when the branch has moved, for example from a daily cron job, stop the fuzzers around it (`fuzz.sh` stands for whatever starts and stops your fuzzers):
 
 ```sh
-tools/track_v8.sh status beta > /dev/null || { fuzz.sh stop; tools/track_v8.sh update beta; fuzz.sh start; }
+"$JSM/tools/track_v8.sh" status beta > /dev/null || { fuzz.sh stop; "$JSM/tools/track_v8.sh" update beta; fuzz.sh start; }
 ```
 
 ## After an update
