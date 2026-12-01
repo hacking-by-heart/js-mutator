@@ -6,10 +6,20 @@ How to move a fuzz build to the newest V8 of a Chrome release channel, by hand o
 
 | Target | What it is | Use it for |
 |---|---|---|
-| Stable release | The V8 commit the current Chrome stable ships (its `DEPS` pins it) | Checking whether a crash affects users today |
-| Stable branch tip | `branch-heads/X.Y` for the stable milestone: the release plus merges that ship in the next stable update | The same, a few days ahead |
-| Beta branch tip | `branch-heads/X.Y` for the beta milestone: the next stable, about four weeks before release | Fuzzing: new parser code that has not shipped yet |
-| `main` | Everything | Fuzzing the newest code; most crashes there never reach a release |
+| Stable release | The V8 commit that users run today | Checking whether a crash affects users today |
+| Stable branch tip | The newest commit on the stable V8 branch; users get it with the next Chrome update | Checking whether a crash will affect users after that update |
+| Beta branch tip | The newest commit on the beta V8 branch; it becomes stable in about four weeks | Fuzzing: new parser code that has not shipped yet |
+| `main` | All V8 development | Fuzzing the newest code; most crashes there never reach a release |
+
+### Stable release and stable branch tip
+
+1. Each Chrome milestone uses one V8 branch. Chrome 158 uses V8 15.8 (`branch-heads/15.8`).
+2. When Chrome 158 was released, it shipped one commit from that branch, for example `15.8.62.31`. That commit is the **stable release**.
+3. After the release, V8 developers keep adding fixes to the same branch, for example 112 more commits.
+4. The newest commit on the branch, for example `15.8.62.85`, is the **stable branch tip**.
+5. The next Chrome stable update ships the code up to the tip.
+
+So the stable release is what users run now, and the stable branch tip is what they run after the next update. The beta branch tip works the same way, one milestone ahead.
 
 Merges to a stable branch are mostly security fixes, so the stable tip rarely changes parser code (2 of 112 commits in one 15.8 update). The beta branch carries several weeks of new parser and scope work and the fixes that come with it. Fuzz the beta tip, and reproduce each crash on the stable tip to tell whether it affects users.
 
