@@ -92,6 +92,14 @@ These are the steps `tools/track_v8.sh update` performs.
    ln -sfn ~/js-mutator test/fuzzer/js_mutator_external
    ```
 
+   The link must point to a js-mutator checkout where the `cmake` command from [Before you start](#before-you-start) has run. A new clone or `git worktree` has no `build/_deps` yet. Check it:
+
+   ```sh
+   ls test/fuzzer/js_mutator_external/build/_deps/tree_sitter_javascript-src/src/parser.c
+   ```
+
+   If the file is missing, run that `cmake` command in the checkout the link points to. Otherwise step 7 fails with `parser.c ... missing and no known rule to make it`.
+
 6. Make sure V8's Clang has the libFuzzer runtime. A new branch often brings a new Clang, which ships without it. See [If linking fails with libclang_rt.fuzzer.a](V8_INTEGRATION.md#if-linking-fails-with-libclang_rtfuzzera-no-such-file-or-directory).
 
 7. Build:
@@ -100,6 +108,8 @@ These are the steps `tools/track_v8.sh update` performs.
    buildtools/linux64/gn gen out/js-mutator --args='use_libfuzzer=true is_asan=true is_debug=false dcheck_always_on=true is_component_build=true symbol_level=1 v8_enable_fuzztest=false use_sysroot=false'
    third_party/ninja/ninja -C out/js-mutator v8_js_mutator_parser_fuzzer v8_js_mutator_compile_fuzzer v8_js_mutator_diff_fuzzer v8_js_mutator_streaming_fuzzer d8
    ```
+
+   Use the same `ninja` for every build of `out/js-mutator`. If a different version built it before, ninja prints `build log version is too new; starting over` and rebuilds everything.
 
 8. Smoke-test each fuzzer on generated inputs, then start the fuzzers again:
 
