@@ -1,0 +1,55 @@
+# js-mutator fuzz targets (appended to V8's root BUILD.gn by tools/track_v8.sh;
+# the same targets as docs/V8_INTEGRATION.md, section 3).
+
+source_set("js_mutator_for_fuzzing") {
+  testonly = true
+  sources = [
+    "test/fuzzer/js_mutator_external/adapters/libfuzzer.cc",
+    "test/fuzzer/js_mutator_external/build/_deps/tree_sitter_javascript-src/src/parser.c",
+    "test/fuzzer/js_mutator_external/build/_deps/tree_sitter_javascript-src/src/scanner.c",
+    "test/fuzzer/js_mutator_external/build/_deps/tree_sitter_runtime-src/lib/src/lib.c",
+    "test/fuzzer/js_mutator_external/src/generator.cc",
+    "test/fuzzer/js_mutator_external/src/mutator.cc",
+  ]
+  include_dirs = [
+    "test/fuzzer/js_mutator_external/include",
+    "test/fuzzer/js_mutator_external/build/_deps/tree_sitter_runtime-src/lib/include",
+    "test/fuzzer/js_mutator_external/build/_deps/tree_sitter_runtime-src/lib/src",
+    "test/fuzzer/js_mutator_external/build/_deps/tree_sitter_javascript-src/bindings/c",
+    "test/fuzzer/js_mutator_external/build/_deps/tree_sitter_javascript-src/src",
+  ]
+  configs -= [
+    "//build/config/compiler:chromium_code",
+    "//build/config/compiler:no_exceptions",
+    "//build/config/clang:find_bad_constructs",
+  ]
+  configs += [
+    "//build/config/compiler:no_chromium_code",
+    "//build/config/compiler:exceptions",
+  ]
+}
+
+config("js_mutator_fuzzer_link") {
+  ldflags = [ "-fsanitize=fuzzer" ]
+}
+
+foreach(harness, [ "parser", "compile", "diff", "streaming" ]) {
+  v8_executable("v8_js_mutator_${harness}_fuzzer") {
+    testonly = true
+    sources = [
+      "test/fuzzer/js_mutator_external/harness/${harness}.cc",
+      "test/fuzzer/js_mutator_external/harness/common.h",
+      "test/fuzzer/js_mutator_external/harness/parse.h",
+    ]
+    deps = [
+      ":fuzzer_support",
+      ":js_mutator_for_fuzzing",
+    ]
+    configs = [
+      ":external_config",
+      ":internal_config_base",
+      ":js_mutator_fuzzer_link",
+    ]
+    libs = [ "stdc++" ]
+  }
+}
