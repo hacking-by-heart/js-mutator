@@ -1,12 +1,12 @@
 # Fuzzing dashboard
 
-`tools/dashboard.py` is a web page that shows a running fuzzing session: crashes, the fuzz groups, how coverage changes, and the machine. It updates itself every few seconds. It only reads what the fuzzers write and measures coverage on its own; it never starts or stops fuzzers.
+`tools/dashboard.py` is a web page that shows a fuzzing run of `tools/fuzz.sh` ([Running fuzz groups](RUNNING.md)): crashes, the fuzz groups, how coverage changes, and the machine. It updates itself every few seconds. It only reads what the fuzzers write and measures coverage on its own; it never starts or stops fuzzers.
 
 It needs Python 3.8 or later and nothing else. With lm-sensors installed (`sensors`), it also shows the CPU temperature.
 
 ## Start it
 
-From the run directory (described below):
+From the run directory:
 
 ```sh
 python3 path/to/js-mutator/tools/dashboard.py --v8 path/to/v8 start
@@ -32,43 +32,9 @@ The page has no login. To open it from another device, add `--listen` with an ad
 - `/cov`: coverage of every V8 source file. Click a directory to show its files.
 - `/cov/file?f=src/parsing/parser.cc`: the functions of one file, with hits, edges covered of total and the gain in the last 24 hours, and its source: covered lines green, newly covered lines blue, uncovered lines red.
 
-## The run directory
+## What it reads
 
-The dashboard reads a run organized in groups. A group runs one harness target with one set of V8 flags, as one or more processes:
-
-```text
-RUN_DIR/
-  groups                     the group list
-  <target>/corpus/           corpus of each target (parser, compile, diff, streaming), shared by its groups
-  <group>/logs/w1.log ...    output of each process of the group: w1.log for the first, w2.log for the second
-  <group>/crashes/           new crash, timeout and oom files (-artifact_prefix=RUN_DIR/<group>/crashes/)
-  <group>/triaged/<sig>/     optional: crash files sorted by signature, with a .txt report next to each
-  <group>/corpus/            optional: a corpus of the group's own (for example seeds for a feature behind a flag)
-  noise/                     optional: false positives set aside, named <group>--<file>
-  known-crashes              optional: known signatures, one per line: `substring note`
-  watchdog-events.log        optional: watchdog pauses, `YYYY-MM-DD HH:MM:SS PAUSE ...`
-```
-
-The group list has one group per line, `name target processes [V8 flags]`, and `#` starts a comment:
-
-```text
-compile          compile  4
-compile-nolazy   compile  2 --no-lazy
-parser           parser   2
-parser-regexp    parser   1 --js-regexp-buffer-boundaries --regexp-possessive-quantifier
-```
-
-A shell script that defines the groups as `GROUPS_LIST=( "name target processes flags" ... )` also works as `--groups`.
-
-Start each process with `-artifact_prefix=RUN_DIR/<group>/crashes/` (an absolute path) and the target's corpus, and append its output to its log, for example:
-
-```sh
-out/js-mutator/v8_js_mutator_parser_fuzzer -max_len=2048 -timeout=25 \
-  -artifact_prefix=$PWD/parser-regexp/crashes/ $PWD/parser/corpus \
-  --js-regexp-buffer-boundaries --regexp-possessive-quantifier >> parser-regexp/logs/w1.log 2>&1
-```
-
-The dashboard counts a group's running processes by that artifact prefix, and reads speed and edges from the last libFuzzer progress line of each log. If the launcher restarts a process that stopped, a line starting with `=== exit` in the log counts as a restart.
+The run directory that `tools/fuzz.sh` creates and fills; [Running fuzz groups](RUNNING.md#the-run-directory) describes it. Any other launcher works if it writes the same layout: the group list in `groups`, each process's libFuzzer output in `<group>/logs/w<N>.log`, and `-artifact_prefix=RUN_DIR/<group>/crashes/` on each process's command line, by which the dashboard counts a group's running processes.
 
 The dashboard keeps its own files in `RUN_DIR/dashboard/`: coverage state, history and its log.
 

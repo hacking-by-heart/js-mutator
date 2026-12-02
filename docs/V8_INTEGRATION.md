@@ -177,7 +177,7 @@ By default about 90% of outputs are valid JavaScript and the rest are deliberate
 
 ### Long runs
 
-To watch a long run in a browser (crashes, speed, coverage changes), see [Fuzzing dashboard](DASHBOARD.md).
+To run several flag groups at once and keep them running, use `tools/fuzz.sh` ([Running fuzz groups](RUNNING.md)); [Fuzzing dashboard](DASHBOARD.md) shows such a run in a browser.
 
 For a run of hours, use fork mode and save every crash to one directory:
 
@@ -193,7 +193,7 @@ out/js-mutator/v8_js_mutator_parser_fuzzer ../corpus -max_len=2048 -fork=6 -igno
 
 ### Flag groups
 
-V8 flags go on the same command line as libFuzzer flags. Run one group per process, over one shared corpus, and always reproduce a crash with the flags of the group that found it:
+V8 flags go on the same command line as libFuzzer flags. Run one group per process, over one shared corpus, and always reproduce a crash with the flags of the group that found it. Do not combine V8 flags with `-fork`: V8 removes its flags from the command line when it starts, so the fork children run without them. `tools/fuzz.sh` runs each group as separate processes ([Running fuzz groups](RUNNING.md)).
 
 - default: no V8 flags.
 - `--no-lazy`: the full parser runs on every function.
