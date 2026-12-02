@@ -177,6 +177,8 @@ By default about 90% of outputs are valid JavaScript and the rest are deliberate
 
 ### Long runs
 
+To watch a long run in a browser (crashes, speed, coverage changes), see [Fuzzing dashboard](DASHBOARD.md).
+
 For a run of hours, use fork mode and save every crash to one directory:
 
 ```sh
