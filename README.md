@@ -19,3 +19,17 @@ CTest runs the interface contract, the end-goal generation checks, and the adapt
 ## libFuzzer adapter
 
 `adapters/libfuzzer.cc` exports `LLVMFuzzerCustomMutator` and `LLVMFuzzerCustomCrossOver`. By default about 90% of outputs are valid JavaScript and the rest are deliberately broken; set `JS_MUTATOR_VALID_PERCENT` (0–100) to change that mix.
+
+## Fuzz V8
+
+Build the fuzz targets in a V8 checkout as in [V8 integration](docs/V8_INTEGRATION.md), then start a run and its dashboard:
+
+```sh
+export JSM_FUZZ_OUT=/path/to/v8/out/js-mutator
+mkdir run && cd run
+/path/to/js-mutator/tools/fuzz.sh init     # writes a starter group list to ./groups
+/path/to/js-mutator/tools/fuzz.sh start
+python3 /path/to/js-mutator/tools/dashboard.py --v8 /path/to/v8 start   # http://127.0.0.1:8765/
+```
+
+`fuzz.sh status`, `triage`, `minimize` and `stop` manage the run; see [Running fuzz groups](docs/RUNNING.md).
